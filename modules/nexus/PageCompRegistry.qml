@@ -95,6 +95,14 @@ QtObject {
 
         // System
         Component {
+            // Keyboard
+            StackPage {
+                Component {
+                    KeyboardPage {}
+                }
+            }
+        },
+        Component {
             PlaceholderComp {}
         },
         Component {

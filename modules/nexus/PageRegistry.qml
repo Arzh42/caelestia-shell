@@ -45,6 +45,12 @@ QtObject {
 
         // System
         {
+            label: Tr.tr("Keyboard"),
+            icon: "keyboard",
+            description: Tr.tr("Layouts, shortcuts, key repeat"),
+            category: "system"
+        },
+        {
             label: Tr.tr("Updates"),
             icon: "update",
             description: Tr.tr("System updates"),
