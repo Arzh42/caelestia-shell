@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
@@ -30,7 +29,7 @@ ColumnLayout {
         elide: Text.ElideRight
     }
 
-    ClippingRectangle {
+    ClipRect {
         id: clipRect
 
         Layout.fillWidth: true

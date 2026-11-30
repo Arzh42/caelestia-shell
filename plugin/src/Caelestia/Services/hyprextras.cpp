@@ -14,7 +14,7 @@ Q_LOGGING_CATEGORY(lcHypr, "caelestia.services.hypr", QtInfoMsg)
 
 } // namespace
 
-namespace caelestia::services::hypr {
+namespace caelestia::shell::services::hypr {
 
 using Qt::StringLiterals::operator""_s;
 
@@ -98,7 +98,7 @@ void HyprExtras::applyOptions(const QVariantHash& options) {
         if (!m_usingLua) {
             request += u"keyword "_s + it.key() + u' ' + it.value().toString() + u';';
         } else {
-            auto parts = it.key().split(u':');
+            const auto parts = it.key().split(u':');
             request += u"eval hl.config({ "_s + parts.join(u" = { "_s) + u" = "_s + it.value().toString() +
                        u" }"_s.repeated(parts.size() - 1) + u" });"_s;
         }
@@ -199,7 +199,9 @@ void HyprExtras::handleEvent(const QString& event) {
 HyprExtras::SocketPtr HyprExtras::makeRequestJson(
     const QString& request, const std::function<void(bool, QJsonDocument)>& callback) {
     return makeRequest(u"j/"_s + request, [callback](bool success, const QByteArray& response) {
-        callback(success, QJsonDocument::fromJson(response));
+        QJsonParseError err{};
+        const auto doc = QJsonDocument::fromJson(response, &err);
+        callback(success && err.error == QJsonParseError::NoError, doc);
     });
 }
 
@@ -211,8 +213,8 @@ HyprExtras::SocketPtr HyprExtras::makeRequest(
 
     auto socket = SocketPtr::create(this);
 
-    QObject::connect(socket.data(), &QLocalSocket::connected, this, [=, this]() {
-        QObject::connect(socket.data(), &QLocalSocket::readyRead, this, [socket, callback]() {
+    QObject::connect(socket.data(), &QLocalSocket::connected, this, [=, this] {
+        QObject::connect(socket.data(), &QLocalSocket::readyRead, this, [socket, callback] {
             auto response = socket->readAll();
             callback(true, std::move(response));
             socket->close();
@@ -233,4 +235,4 @@ HyprExtras::SocketPtr HyprExtras::makeRequest(
     return socket;
 }
 
-} // namespace caelestia::services::hypr
+} // namespace caelestia::shell::services::hypr

@@ -5,17 +5,18 @@ on:
     branches:
       - main
   pull_request:
-    paths:
-      - "**"
-      - "!**/*.md"
-      - "!.github/**"
-      - ".github/workflows/build.yml"
-      - "!.vscode/**"
-      - "!assets/**"
-      - "!.gitignore"
 
 jobs:
+  changes:
+    uses: ./.github/workflows/detect-changes.yml
+    permissions:
+      pull-requests: read
+    with:
+      filter-group: build
+
   build-nix:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -56,6 +57,8 @@ jobs:
         run: nix build
 
   build-cpp:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     name: build-arch-${{ matrix.name }}
     runs-on: ubuntu-latest
     container:
@@ -67,16 +70,51 @@ jobs:
         include:
           - name: gcc
             compiler: g++
+            flags: -Werror
           - name: clazy
             compiler: clazy
+            flags: -Werror -Xclang -fno-pch-timestamp
+
+    env:
+      CCACHE_SLOPPINESS: pch_defines,time_macros
+      CCACHE_COMPILERCHECK: "%compiler% --version"
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
 
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: build-cpp-${{ matrix.name }}
+          install: no
+          save: ${{ github.event_name == 'push' }}
+
       - name: CMake build
         run: |
           # Set version and git rev for CI build so we don't call git
-          cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_CXX_FLAGS=-Werror \
+          cmake -B build -G Ninja \
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} \
+            "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}" \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DVERSION= -DGIT_REVISION=
           cmake --build build
+
+  build-check:
+    if: always()
+    needs:
+      - changes
+      - build-nix
+      - build-cpp
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verify build results
+        uses: $/.github/actions/verify-checks
+        with:
+          needs: ${{ toJSON(needs) }}
+          checks: |
+            {
+              "build-nix": "build",
+              "build-cpp": "build"
+            }
