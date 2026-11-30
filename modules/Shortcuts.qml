@@ -108,6 +108,30 @@ Scope {
         }
     }
 
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshot"
+        description: "Screenshot a region or window and annotate it"
+        onPressed: Quickshell.execDetached([`${Quickshell.shellDir}/assets/screenshot.sh`, "smart", "edit"])
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshotClipboard"
+        description: "Screenshot a region or window straight to the clipboard"
+        onPressed: Quickshell.execDetached([`${Quickshell.shellDir}/assets/screenshot.sh`, "smart", "clipboard"])
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshotMonitor"
+        description: "Screenshot the focused monitor and annotate it"
+        onPressed: Quickshell.execDetached([`${Quickshell.shellDir}/assets/screenshot.sh`, "fullscreen", "edit"])
+    }
+
     IpcHandler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {

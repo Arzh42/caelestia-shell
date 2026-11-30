@@ -91,6 +91,11 @@ Dependencies:
 -   `qt6-imageformats`
 -   [`qt6-m3shapes-git`](https://github.com/soramanew/m3shapes)
 -   [`swappy`](https://github.com/jtheoof/swappy)
+-   [`grim`](https://gitlab.freedesktop.org/emersion/grim), [`slurp`](https://github.com/emersion/slurp),
+    [`hyprpicker`](https://github.com/hyprwm/hyprpicker), [`satty`](https://github.com/Satty-org/Satty),
+    [`wl-clipboard`](https://github.com/bugaevc/wl-clipboard), [`jq`](https://github.com/jqlang/jq),
+    [`libnotify`](https://gitlab.gnome.org/GNOME/libnotify) and `xdg-user-dirs` - for the screenshot tool
+    (`satty` is optional, the tool falls back to `swappy`)
 -   [`fish`](https://github.com/fish-shell/fish-shell)
 -   [`bash`](https://www.gnu.org/software/bash)
 
@@ -156,6 +161,31 @@ caelestia shell mpris getActive trackTitle
 ```
 
 You can view the list of available IPC commands by running `caelestia shell -s`.
+
+#### Screenshot tool
+
+The shell ships an Omarchy-style screenshot tool (`assets/screenshot.sh`) with three global shortcuts:
+
+| Shortcut                        | Action                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caelestia:screenshot`          | Freezes the screen, then drag to select a region or click to snap to the window (or monitor) under the cursor. Opens the capture in satty (Enter copies and saves, Esc closes) |
+| `caelestia:screenshotClipboard` | Same selection, but saves the file, copies it to the clipboard and sends a notification without opening an editor                                                         |
+| `caelestia:screenshotMonitor`   | Captures the focused monitor and opens it in satty                                                                                                                        |
+
+Triggering `caelestia:screenshot` again while selecting cancels. Screenshots are saved to `Screenshots` in your
+pictures directory (override with `SCREENSHOT_DIR`). satty reads `~/.config/satty/config.toml` if it exists,
+otherwise the defaults in `assets/satty.toml`. Without satty installed, `swappy` is used.
+
+The [Caelestia dotfiles][dots-repo] don't bind these, so add them to your Hyprland config, for example:
+
+```lua
+hl.bind("Print", hl.dsp.global("caelestia:screenshot"))
+hl.bind("SHIFT + Print", hl.dsp.global("caelestia:screenshotClipboard"))
+hl.bind("SUPER + Print", hl.dsp.global("caelestia:screenshotMonitor"))
+```
+
+If you keep the dotfiles' default screenshot keybind (`kbScreenshot`, which runs `caelestia screenshot`) on `Print`,
+set `kbScreenshot = ""` in `~/.config/caelestia/hypr-vars.lua` first so the two don't conflict.
 
 ### PFP/Wallpapers
 

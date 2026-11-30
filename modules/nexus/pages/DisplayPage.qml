@@ -19,46 +19,6 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
-        // Confirmation, shown until the change is kept or reverted
-        ConnectedRect {
-            Layout.fillWidth: true
-            Layout.bottomMargin: Tokens.spacing.medium
-            visible: Displays.confirming
-            first: true
-            last: true
-            implicitHeight: confirmRow.implicitHeight + Tokens.padding.medium * 2
-
-            RowLayout {
-                id: confirmRow
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Tokens.padding.largeIncreased
-                anchors.rightMargin: Tokens.padding.large
-                spacing: Tokens.spacing.medium
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: Tr.tr("Keep these display settings? Reverting in %1 s").arg(Displays.countdown)
-                    font: Tokens.font.body.small
-                    wrapMode: Text.WordWrap
-                }
-
-                TextButton {
-                    type: TextButton.Text
-                    text: Tr.trCtx("Revert", "button")
-                    onClicked: Displays.revert()
-                }
-
-                TextButton {
-                    type: TextButton.Tonal
-                    text: Tr.trCtx("Keep", "button")
-                    onClicked: Displays.keep()
-                }
-            }
-        }
-
         StyledText {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.small
@@ -68,6 +28,31 @@ PageBase {
             color: Colours.palette.m3error
             font: Tokens.font.body.small
             wrapMode: Text.WordWrap
+        }
+
+        SelectRow {
+            Layout.bottomMargin: Tokens.spacing.medium
+            visible: Displays.extended.length > 1
+            first: true
+            last: true
+            label: Tr.tr("Primary display")
+            subtext: Tr.tr("Where the desktop starts, and where most games and X11 apps open")
+            menuItems: [...primaryItems.instances]
+            active: primaryItems.instances.find(i => i.value === Displays.primary)
+            onSelected: item => Displays.setPrimary(item.value)
+
+            Variants {
+                id: primaryItems
+
+                model: Displays.extended
+
+                MenuItem {
+                    required property var modelData
+
+                    text: Displays.labelFor(modelData)
+                    value: modelData.name
+                }
+            }
         }
 
         Repeater {

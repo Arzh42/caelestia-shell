@@ -10,6 +10,13 @@
   networkmanager,
   lm_sensors,
   swappy,
+  grim,
+  slurp,
+  hyprpicker,
+  satty,
+  jq,
+  libnotify,
+  xdg-user-dirs,
   wl-clipboard,
   libqalculate,
   bash,
@@ -45,6 +52,13 @@
       networkmanager
       lm_sensors
       swappy
+      grim
+      slurp
+      hyprpicker
+      satty
+      jq
+      libnotify
+      xdg-user-dirs
       wl-clipboard
       libqalculate
       bash

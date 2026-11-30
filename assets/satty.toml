@@ -1,0 +1,14 @@
+[general]
+fullscreen = false
+early-exit = true
+initial-tool = "brush"
+copy-command = "wl-copy"
+annotation-size-factor = 2
+save-after-copy = true
+default-hide-toolbars = false
+actions-on-enter = ["save-to-clipboard"]
+actions-on-escape = ["exit"]
+
+
+[color-palette]
+palette = ["#ff5555", "#ffb86c", "#f1fa8c", "#50fa7b", "#8be9fd", "#bd93f9", "#ffffff", "#000000"]

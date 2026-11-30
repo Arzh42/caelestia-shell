@@ -15,7 +15,7 @@ Singleton {
     readonly property int confirmSeconds: 15
     readonly property string persistModule: "hypr-displays"
 
-    // One entry per connected display, in Hyprland's order. The first enabled, non-mirrored display is the origin.
+    // One entry per connected display. The first enabled, non-mirrored display is the primary: it sits at 0x0 and the others are placed around it.
     // { name, description, make, model, enabled, mirrorOf, anchor, side, mode, width, height, refreshRate, scale, transform }
     property var displays: []
     // Layout before the current unconfirmed change, null when nothing is pending
@@ -27,6 +27,7 @@ Singleton {
 
     readonly property bool confirming: pending !== null
     readonly property var extended: displays.filter(d => d.enabled && !d.mirrorOf)
+    readonly property string primary: extended[0]?.name ?? ""
     readonly property string persistNote: {
         if (!Hypr.usingLua)
             return Tr.tr("Saving across restarts is only supported with the Lua Hyprland config.");
@@ -98,6 +99,15 @@ Singleton {
                 }) : e));
     }
 
+    // Makes a display the origin of the layout, keeping every display where it is on the desktop
+    function setPrimary(name: string): void {
+        const d = displayByName(name);
+        if (!d || !d.enabled || d.mirrorOf || name === primary)
+            return;
+
+        change(list => arrange(list, name, layout(list)));
+    }
+
     function setPlacement(name: string, anchor: string, side: string): void {
         change(list => list.map(e => e.name === name ? Object.assign({}, e, {
                     anchor,
@@ -144,8 +154,8 @@ Singleton {
         };
     }
 
-    // Absolute positions of the extended displays, anchored relative to each other and shifted so the layout starts at 0x0
-    function positions(list: var): var {
+    // Geometry of the extended displays ({ name: { x, y, w, h } }), each anchored relative to an earlier one, with the primary at 0x0
+    function layout(list: var): var {
         const placed = {};
         const ext = list.filter(d => d.enabled && !d.mirrorOf);
 
@@ -183,14 +193,82 @@ Singleton {
                 h: size.h
             };
         }
+        return placed;
+    }
 
-        const values = Object.values(placed);
-        const minX = Math.min(0, ...values.map(p => p.x));
-        const minY = Math.min(0, ...values.map(p => p.y));
+    // Absolute positions of the extended displays as monitor rule strings. The primary stays at 0x0, so others can be negative.
+    function positions(list: var): var {
+        const placed = layout(list);
         const result = {};
         for (const name of Object.keys(placed))
-            result[name] = `${placed[name].x - minX}x${placed[name].y - minY}`;
+            result[name] = `${placed[name].x}x${placed[name].y}`;
         return result;
+    }
+
+    // Which side of p the box d is on, or "" when they don't share an edge
+    function touchingSide(d: var, p: var): string {
+        const overlapX = d.x < p.x + p.w && p.x < d.x + d.w;
+        const overlapY = d.y < p.y + p.h && p.y < d.y + d.h;
+        if (overlapY && d.x === p.x + p.w)
+            return "right";
+        if (overlapY && d.x + d.w === p.x)
+            return "left";
+        if (overlapX && d.y === p.y + p.h)
+            return "below";
+        if (overlapX && d.y + d.h === p.y)
+            return "above";
+        return "";
+    }
+
+    function sideOf(d: var, p: var): string {
+        if (d.x >= p.x + p.w)
+            return "right";
+        if (d.x + d.w <= p.x)
+            return "left";
+        return d.y >= p.y + p.h ? "below" : "above";
+    }
+
+    // Rebuilds the anchors from absolute geometry ({ name: { x, y, w, h } }) with origin first.
+    // Each extended display is anchored to one already placed that it touches, so chains like A | B | C keep their shape.
+    function arrange(list: var, origin: string, geometry: var): var {
+        const out = list.map(d => Object.assign({}, d));
+        const remaining = out.filter(d => d.enabled && !d.mirrorOf && d.name !== origin && geometry[d.name]);
+        const first = out.find(d => d.name === origin);
+        Object.assign(first, {
+            anchor: "",
+            side: "right"
+        });
+        const ordered = [first];
+
+        while (remaining.length > 0) {
+            let pick = -1;
+            let anchor = null;
+            let side = "";
+            for (let i = 0; i < remaining.length && pick < 0; i++) {
+                for (const p of ordered) {
+                    side = touchingSide(geometry[remaining[i].name], geometry[p.name]);
+                    if (side) {
+                        pick = i;
+                        anchor = p;
+                        break;
+                    }
+                }
+            }
+            // Nothing touches what's placed so far, so put the next one beside the origin
+            if (pick < 0) {
+                pick = 0;
+                anchor = first;
+                side = sideOf(geometry[remaining[0].name], geometry[first.name]);
+            }
+            const d = remaining.splice(pick, 1)[0];
+            Object.assign(d, {
+                anchor: anchor.name,
+                side
+            });
+            ordered.push(d);
+        }
+
+        return ordered.concat(out.filter(d => !ordered.includes(d)));
     }
 
     function selector(d: var): string {
@@ -269,7 +347,7 @@ ${specs(displays).map(luaSpec).join("\n")}
         for (const m of monitors)
             byId[m.id] = m;
 
-        const list = monitors.map(m => {
+        let list = monitors.map(m => {
             const enabled = !m.disabled;
             if (enabled) {
                 known[m.name] = {
@@ -316,23 +394,34 @@ ${specs(displays).map(luaSpec).join("\n")}
             };
         });
 
-        // Work out where each extended display sits relative to the origin so the page can show it
-        const origin = list.find(d => d.enabled && !d.mirrorOf);
+        // The primary is whichever extended display sits at 0x0, falling back to Hyprland's first.
+        // Work out where the others sit relative to it so the page can show it.
+        const ext = list.filter(d => d.enabled && !d.mirrorOf);
+        const origin = ext.find(d => d.x === 0 && d.y === 0) ?? ext[0];
         if (origin) {
-            const o = logicalSize(origin);
-            for (const d of list) {
-                if (d === origin || !d.enabled || d.mirrorOf)
-                    continue;
-                d.anchor = origin.name;
-                if (d.x >= origin.x + o.w)
-                    d.side = "right";
-                else if (d.x + logicalSize(d).w <= origin.x)
-                    d.side = "left";
-                else if (d.y >= origin.y + o.h)
-                    d.side = "below";
-                else
-                    d.side = "above";
+            const geometry = {};
+            for (const d of ext) {
+                const size = logicalSize(d);
+                geometry[d.name] = {
+                    x: d.x,
+                    y: d.y,
+                    w: size.w,
+                    h: size.h
+                };
             }
+            list = arrange(list, origin.name, geometry);
+        }
+
+        // Every connected display being disabled leaves a blank screen (e.g. the only other display was unplugged), so bring one back
+        if (list.length > 0 && !list.some(d => d.enabled)) {
+            pending = null;
+            confirmTimer.stop();
+            const first = list[0];
+            first.enabled = true;
+            displays = list;
+            apply(list);
+            persist();
+            return;
         }
 
         displays = list;

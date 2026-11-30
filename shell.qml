@@ -7,6 +7,7 @@
 import "modules"
 import "modules/drawers"
 import "modules/background"
+import "modules/displays"
 import "modules/areapicker"
 import "modules/lock"
 import QtQuick
@@ -30,6 +31,7 @@ ShellRoot {
     Background {}
     Drawers {}
     AreaPicker {}
+    ConfirmDialog {}
     Lock {
         id: lock
     }
