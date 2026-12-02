@@ -610,6 +610,14 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
                 "dangerous": false
             },
             {
+                "name": "Files",
+                "icon": "folder_open",
+                "description": "Search files in your home folder (Shift+Enter shows it in the file manager)",
+                "command": ["autocomplete", "file"],
+                "enabled": true,
+                "dangerous": false
+            },
+            {
                 "name": "Scheme",
                 "icon": "palette",
                 "description": "Change the current colour scheme",
