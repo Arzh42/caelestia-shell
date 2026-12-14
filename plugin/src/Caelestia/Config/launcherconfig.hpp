@@ -61,6 +61,12 @@ class LauncherConfig : public settings::ObjectNode {
                 { u"command"_s, QStringList{ u"autocomplete"_s, u"calc"_s } },
             }),
             vmap({
+                { u"name"_s, markCtx(u"Files"_s, u"launcher action"_s) },
+                { u"icon"_s, u"folder_open"_s },
+                { u"description"_s, mark(u"Search files in your home folder (Shift+Enter shows it in the file manager)"_s) },
+                { u"command"_s, QStringList{ u"autocomplete"_s, u"file"_s } },
+            }),
+            vmap({
                 { u"name"_s, markCtx(u"Scheme"_s, u"launcher action"_s) },
                 { u"icon"_s, u"palette"_s },
                 { u"description"_s, mark(u"Change the current colour scheme"_s) },

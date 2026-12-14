@@ -29,7 +29,7 @@ StyledListView {
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
-            for (const action of ["calc", "scheme", "variant"])
+            for (const action of ["calc", "scheme", "variant", "file"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
 
@@ -49,6 +49,8 @@ StyledListView {
             return Schemes.query(text);
         case "variant":
             return M3Variants.query(text);
+        case "file":
+            return Files.transformSearch(text) ? Files.results : Files.recent;
         default:
             return Apps.search(text);
         }
@@ -89,6 +91,11 @@ StyledListView {
             Schemes.reload();
     }
 
+    onDisplayTextChanged: {
+        if (stateForText(displayText) === "file")
+            Files.setSearch(displayText);
+    }
+
     Component.onCompleted: displayText = search.text
 
     states: [
@@ -125,6 +132,13 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: variantItem
+            }
+        },
+        State {
+            name: "file"
+
+            PropertyChanges {
+                root.delegate: fileItem
             }
         }
     ]
@@ -283,6 +297,14 @@ StyledListView {
         id: variantItem
 
         VariantItem {
+            list: root
+        }
+    }
+
+    Component {
+        id: fileItem
+
+        FileItem {
             list: root
         }
     }

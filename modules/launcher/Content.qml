@@ -87,6 +87,13 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
+            // Shift+Enter on a file result: show it in the file manager instead of opening it
+            if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ShiftModifier) && text.startsWith(`${GlobalConfig.launcher.actionPrefix}file `)) {
+                list.currentList?.currentItem?.modelData.onRevealed(list.currentList);
+                event.accepted = true;
+                return;
+            }
+
             if (!GlobalConfig.launcher.vimKeybinds)
                 return;
 
